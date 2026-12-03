@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cotiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE sobre, professionnel, rassurant : un carnet de caisse que tout le groupe peut lire
+   IDEA le cahier de cotisation du trésorier, chaque versement daté et signé
+   PICTURE la jauge de collecte et la liste des membres avec leur état
+   COLOUR bleu nuit dominant, gris neutres, vert/orange/rouge réservés aux statuts
+   TYPE Inter ; LAYOUT une colonne de 760px, cartes blanches sur fond gris clair */
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#0b1422);--carte:light-dark(#fff,#13203a);--ink:light-dark(#0f172a,#e8edf5);--doux:light-dark(#64748b,#93a3bb);--ligne:light-dark(#e5e7eb,#22324f);--prim:light-dark(#1e3a5f,#7fa6d6);--nuit:#0f2744;--primbg:light-dark(#eef2f7,#1a2c4a);--ok:light-dark(#15803d,#4ade80);--okbg:light-dark(#ecfdf3,#123224);--mi:light-dark(#c2410c,#fb923c);--mibg:light-dark(#fff4ec,#3a2414);--ko:light-dark(#b91c1c,#f87171);--kobg:light-dark(#fef2f2,#3a1616);--av:light-dark(#e5e7eb,#2a3a58);--avt:light-dark(#475569,#cbd5e1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--nuit);color:#fff;padding:14px max(5vw,16px) 30px}
+.barre{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none;color:#fff}
+.logo i{width:34px;height:34px;border-radius:10px;background:#fff;color:var(--nuit);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:9px 14px;border-radius:999px;cursor:pointer;text-decoration:none;min-height:40px}
+.pill.on{background:#fff;color:var(--nuit)}
+.hero{max-width:760px;margin:22px auto 0}
+.hero h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.hero p{margin:0;color:#c3d0e2}
+</style>
+<header class="top"><div class="barre"><a class="logo" href="#"><i>C</i>Cotiz</a><div class="pills" id="pills"></div></div><div class="hero" id="hero"></div></header>
+
+<style>
+main{max-width:760px;margin:-14px auto 0;padding:0 max(4vw,12px) 20px;display:grid;gap:14px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:18px}
+.carte h2{font-size:17px;margin:0 0 12px}
+.gros{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.gros .v{font-size:clamp(26px,6vw,34px);font-weight:800;white-space:nowrap}.gros .s{color:var(--doux);white-space:nowrap}
+.jauge{height:12px;background:var(--primbg);border-radius:99px;overflow:hidden;margin:12px 0}.jauge div{height:100%;background:var(--prim);border-radius:99px;transition:width .6s}
+.jauge.mini{height:6px;margin:6px 0 0}.jauge.ok div{background:var(--ok)}.jauge.encours div{background:var(--mi)}.jauge.rien div{background:var(--ko)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--primbg);border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:20px}.stat span{font-size:13px;color:var(--doux)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--prim);color:light-dark(#fff,#0b1422);font-weight:650;cursor:pointer;text-decoration:none;flex:1}
+.btn.clair{background:var(--primbg);color:var(--ink)}.btn.wa{background:#15803d;color:#fff}
+.btn:focus-visible,.pill:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.membre:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.onglets{display:flex;gap:6px;background:var(--primbg);padding:4px;border-radius:12px}
+.onglets button{flex:1;min-height:42px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer;color:var(--doux)}
+.onglets button.on{background:var(--carte);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.membre{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--ligne);text-decoration:none;cursor:pointer}
+.membre:last-child{border-bottom:0}
+.av{width:42px;height:42px;border-radius:50%;background:var(--av);color:var(--avt);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.info{flex:1}.nom{font-weight:650}.det{font-size:13px;color:var(--doux)}
+.badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.encours{background:var(--mibg);color:var(--mi)}.badge.rien{background:var(--kobg);color:var(--ko)}
+.jour{font-size:13px;font-weight:700;color:var(--doux);margin:14px 0 4px}.jour:first-child{margin-top:0}
+.vers{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}
+.vers .mt{font-weight:700;white-space:nowrap;text-align:right}
+.x{width:36px;height:36px;border-radius:9px;border:1px solid var(--ligne);background:none;cursor:pointer;color:var(--ko);font-size:18px;flex:none}
+.vide{text-align:center;color:var(--doux);padding:22px 8px}
+.liste{display:grid;gap:12px}.liste a{display:flex;gap:14px;align-items:center;text-decoration:none}
+.flash{background:var(--okbg);color:var(--ok);font-weight:600;border-radius:12px;padding:12px 14px}
+.echan{font-size:13px;color:var(--doux);text-align:center}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--ligne);border-radius:12px;background:var(--carte);font-size:16px}
+textarea{min-height:110px;resize:vertical}
+.aide{font-size:13px;color:var(--doux);margin-top:4px}
+.rapides{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rapides button{flex:1;min-width:70px;min-height:42px;border:1.5px solid var(--ligne);background:var(--carte);border-radius:10px;font-weight:650;cursor:pointer}
+.pied{text-align:center;font-size:13px;color:var(--doux);padding:6px 0 28px}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+<main id="app"><div class="carte vide">Chargement…</div></main>
+<div class="pied" id="pied">Cotiz · chaque versement daté, visible par tous</div>
+
+<style>
+.voile{position:fixed;inset:0;background:rgba(8,15,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.voile.ouvert{display:flex}
+.pop{background:var(--carte);border-radius:18px;padding:20px;width:100%;max-width:480px;max-height:92vh;overflow:auto;animation:monte .22s ease-out}
+.pop h3{margin:0 0 4px;font-size:19px}
+@keyframes monte{from{transform:translateY(24px);opacity:0}}
+@media(min-width:600px){.voile{align-items:center}}
+</style>
+<div class="voile" id="voile"><div class="pop" id="pop" role="dialog" aria-modal="true"></div></div>
+
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nb = n => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
+const fcfa = n => nb(n) + ' FCFA';
+const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
+const auj = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const dateFr = s => s ? parse(s).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}) : '';
+const jourFr = s => parse(s).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+const jours = s => Math.round((parse(s) - parse(auj())) / 864e5);
+const initiales = n => n.split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase();
+
+let E = {cotisations: [], membres: [], versements: []};
+let code = '', admin = false, onglet = 'membres', flash = '', charge = false;
+try { code = localStorage.getItem('cotiz-code') || ''; admin = !!code; } catch (e) {}
+
+async function api(methode, url, corps) {
+  const r = await fetch(url, {method: methode, headers: {'Content-Type': 'application/json', 'x-admin-code': code}, body: corps ? JSON.stringify(corps) : undefined});
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { admin = false; code = ''; try { localStorage.removeItem('cotiz-code'); } catch (e) {} }
+  if (!r.ok) throw new Error(d.erreur || 'Erreur réseau.');
+  return d;
+}
+async function charger() {
+  try { E = await api('GET', '/api/etat'); charge = true; rendre(); }
+  catch (e) { if (!charge) $('#app').innerHTML = '<div class="carte vide">Impossible de joindre le serveur. Réessaie dans un instant.</div>'; }
+}
+async function agir(promesse, msg) {
+  try { await promesse; flash = msg; await charger(); } catch (e) { alerte(e.message); rendre(); }
+}
+
+const C = id => E.cotisations.find(c => c.id === id);
+const M = id => E.membres.find(m => m.id === id);
+function situation(cid) {
+  return E.membres.filter(m => m.cid === cid).map(m => {
+    const vs = E.versements.filter(v => v.mid === m.id);
+    return {...m, paye: vs.reduce((s, v) => s + v.montant, 0), nb: vs.length};
+  });
+}
+const etat = (p, mt) => p >= mt ? ['ok', 'À jour'] : p > 0 ? ['encours', 'En cours'] : ['rien', 'Rien payé'];
+
+function alerte(t) { ouvrir(`<h3>Information</h3><p>${esc(t)}</p><button class="btn" data-fermer>OK</button>`); }
+
+function pills() {
+  $('#pills').innerHTML = (location.hash.length > 1 ? `<a class="pill" href="#">← Accueil</a>` : '') +
+    `<button class="pill ${admin ? 'on' : ''}" id="bAdmin">${admin ? 'Admin · Quitter' : 'Admin'}</button>`;
+}
+
+function rendre() {
+  pills();
+  const h = location.hash.slice(1);
+  let m;
+  if ((m = h.match(/^c-(\d+)$/)) && C(+m[1])) return vueCotisation(C(+m[1]));
+  if ((m = h.match(/^m-(\d+)$/)) && M(+m[1])) return vueMembre(M(+m[1]));
+  vueAccueil();
+}
+
+function vueAccueil() {
+  $('#hero').innerHTML = `<h1>Vos cotisations</h1><p>Chaque versement daté, visible par tous les membres.</p>`;
+  const items = E.cotisations.map(c => {
+    const l = situation(c.id), t = l.reduce((s, x) => s + x.paye, 0), obj = c.montant * l.length;
+    return `<a class="carte" href="#c-${c.id}"><div class="av">${esc(initiales(c.titre))}</div><div class="info"><div class="nom">${esc(c.titre)}</div>
+      <div class="det">${fcfa(t)} sur ${fcfa(obj)} · ${l.length} membres · avant le ${dateFr(c.date_limite)}</div>
+      <div class="jauge mini"><div style="width:${pct(t, obj)}%"></div></div></div><span class="badge ${pct(t,obj) >= 100 ? 'ok' : 'encours'}">${pct(t, obj)}%</span></a>`;
+  }).join('');
+  $('#app').innerHTML = (flash ? `<div class="flash">${esc(flash)}</div>` : '') +
+    `<div class="liste">${items || '<div class="carte vide">Aucune cotisation pour l\'instant.</div>'}</div>` +
+    (admin ? `<button class="btn" id="bNouv">+ Nouvelle cotisation</button>` : `<div class="carte det">Passe en mode <b>Admin</b> (en haut à droite) pour créer une cotisation et noter des versements.</div>`);
+  flash = '';
+}
+
+function vueCotisation(c) {
+  const l = situation(c.id), total = l.reduce((s, x) => s + x.paye, 0), obj = c.montant * l.length;
+  const aJour = l.filter(x => x.paye >= c.montant).length, j = jours(c.date_limite);
+  $('#hero').innerHTML = `<h1>${esc(c.titre)}</h1><p>${fcfa(c.montant)} par personne · avant le ${dateFr(c.date_limite)}</p>`;
+  const membres = l.map(x => { const e = etat(x.paye, c.montant), r = Math.max(c.montant - x.paye, 0);
+    return `<a class="membre" href="#m-${x.id}"><div class="av">${esc(initiales(x.nom))}</div><div class="info"><div class="nom">${esc(x.nom)}</div>
+      <div class="det">${fcfa(x.paye)} payé${r ? ' · reste ' + fcfa(r) : ''}${x.nb > 1 ? ' · ' + x.nb + ' versements' : ''}</div>
+      <div class="jauge mini ${e[0]}"><div style="width:${pct(x.paye, c.montant)}%"></div></div></div><span class="badge ${e[0]}">${e[1]}</span></a>`; }).join('');
+  const vs = E.versements.filter(v => M(v.mid)?.cid === c.id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  let fil = '', dj = '';
+  vs.forEach(v => { if (v.date !== dj) { dj = v.date; fil += `<div class="jour">${esc(jourFr(v.date))}</div>`; }
+    fil += `<div class="vers"><div class="av">${esc(initiales(M(v.mid).nom))}</div><div class="info"><div class="nom">${esc(M(v.mid).nom)}</div>${v.note ? `<div class="det">${esc(v.note)}</div>` : ''}</div>
+      <div class="mt">+ ${fcfa(v.montant)}</div>${admin ? `<button class="x" data-suppr="${v.id}" aria-label="Supprimer ce versement">×</button>` : ''}</div>`; });
+  $('#app').innerHTML = (flash ? `<div class="flash">${esc(flash)}</div>` : '') + `
+    <section class="carte"><div class="gros"><span class="v">${fcfa(total)}</span><span class="s">sur ${fcfa(obj)}</span></div>
+      <div class="jauge"><div style="width:${pct(total, obj)}%"></div></div>
+      <div class="stats"><div class="stat"><b>${pct(total, obj)}%</b><span>collecté</span></div><div class="stat"><b>${aJour}/${l.length}</b><span>à jour</span></div>
+      <div class="stat"><b>${Math.max(j, 0)}</b><span>${j === 1 ? 'jour restant' : j < 0 ? 'délai dépassé' : 'jours restants'}</span></div><div class="stat"><b>${fcfa(Math.max(obj - total, 0)).replace(' FCFA','')}</b><span>FCFA restants</span></div></div></section>
+    ${admin ? `<div class="actions"><button class="btn" id="bVers" data-c="${c.id}">+ Noter un versement</button><button class="btn clair" id="bModif" data-c="${c.id}">Modifier</button></div>` : ''}
+    <div class="onglets"><button data-onglet="membres" class="${onglet === 'membres' ? 'on' : ''}">Membres (${l.length})</button><button data-onglet="fil" class="${onglet === 'fil' ? 'on' : ''}">Fil des versements (${vs.length})</button></div>
+    <section class="carte">${onglet === 'membres' ? (membres || '<div class="vide">Aucun membre.</div>') : (fil || '<div class="vide">Aucun versement pour l\'instant.</div>')}</section>
+    <div class="actions"><button class="btn wa" id="bWa" data-c="${c.id}">Envoyer le récap sur WhatsApp</button></div>`;
+  flash = '';
+}
+
+function vueMembre(m) {
+  const c = C(m.cid), vs = E.versements.filter(v => v.mid === m.id).sort((a, b) => b.date.localeCompare(a.date));
+  const p = vs.reduce((s, v) => s + v.montant, 0), e = etat(p, c.montant);
+  $('#hero').innerHTML = `<h1>${esc(m.nom)}</h1><p>${esc(c.titre)}${m.tel ? ' · ' + esc(m.tel) : ''}</p>`;
+  $('#app').innerHTML = `<section class="carte"><div class="gros"><span class="v">${fcfa(p)}</span><span class="s">sur ${fcfa(c.montant)}</span> <span class="badge ${e[0]}">${e[1]}</span></div>
+    <div class="jauge ${e[0]}"><div style="width:${pct(p, c.montant)}%"></div></div><div class="det">${p < c.montant ? 'Reste à payer : ' + fcfa(c.montant - p) : 'Part entièrement payée.'}</div></section>
+    ${admin ? `<button class="btn" id="bVers" data-c="${c.id}" data-m="${m.id}">+ Noter un versement</button>` : ''}
+    <section class="carte"><h2>Historique</h2>${vs.map(v => `<div class="vers"><div class="info"><div class="nom">${esc(dateFr(v.date))}</div>${v.note ? `<div class="det">${esc(v.note)}</div>` : ''}</div><div class="mt">+ ${fcfa(v.montant)}</div>${admin ? `<button class="x" data-suppr="${v.id}" aria-label="Supprimer">×</button>` : ''}</div>`).join('') || '<div class="vide">Aucun versement.</div>'}</section>
+    <a class="btn clair" href="#c-${c.id}">← Retour à la cotisation</a>`;
+}
+
+// ---------- pop-ups ----------
+function ouvrir(html) { $('#pop').innerHTML = html; $('#voile').classList.add('ouvert'); $('#pop').querySelector('input,select,button')?.focus(); }
+function fermer() { $('#voile').classList.remove('ouvert'); }
+
+function popVersement(cid, mid) {
+  const l = situation(cid), c = C(cid);
+  ouvrir(`<h3>Noter un versement</h3><div class="det">${esc(c.titre)}</div><form id="fVers">
+    <label for="vM">Membre</label><select id="vM" required>${l.map(x => `<option value="${x.id}" ${x.id === mid ? 'selected' : ''}>${esc(x.nom)} — reste ${fcfa(Math.max(c.montant - x.paye, 0))}</option>`).join('')}</select>
+    <label for="vMt">Montant (FCFA)</label><input id="vMt" type="number" inputmode="numeric" min="1" step="1" required>
+    <div class="rapides"><button type="button" data-mt="1000">1 000</button><button type="button" data-mt="2000">2 000</button><button type="button" data-mt="5000">5 000</button><button type="button" data-mt="reste">Le reste</button></div>
+    <label for="vD">Date</label><input id="vD" type="date" value="${auj()}" required>
+    <label for="vN">Note (facultatif)</label><input id="vN" placeholder="Wave, Orange Money, espèces…" maxlength="80">
+    <div class="actions" style="margin-top:16px"><button type="button" class="btn clair" data-fermer>Annuler</button><button class="btn">Enregistrer</button></div></form>`);
+}
+
+function popCotisation(c) {
+  const ms = c ? E.membres.filter(m => m.cid === c.id).map(m => m.nom + (m.tel ? ';' + m.tel : '')).join('\n') : '';
+  ouvrir(`<h3>${c ? 'Modifier la cotisation' : 'Nouvelle cotisation'}</h3><form id="fCot" data-c="${c ? c.id : ''}">
+    <label for="cT">Nom de la cotisation</label><input id="cT" required maxlength="80" value="${esc(c?.titre)}" placeholder="Ex. Tontine de décembre">
+    <label for="cM">Montant par personne (FCFA)</label><input id="cM" type="number" inputmode="numeric" min="1" required value="${c?.montant ?? ''}">
+    <label for="cD">Date limite</label><input id="cD" type="date" required value="${c?.date_limite ?? ''}">
+    <label for="cL">Membres</label><textarea id="cL" placeholder="Un par ligne : Nom;téléphone">${esc(ms)}</textarea><div class="aide">Un membre par ligne. Téléphone facultatif après un point-virgule.</div>
+    <div class="actions" style="margin-top:16px"><button type="button" class="btn clair" data-fermer>Annuler</button><button class="btn">${c ? 'Enregistrer' : 'Créer'}</button></div>
+    ${c ? `<button type="button" class="btn clair" style="margin-top:10px;width:100%;color:var(--ko)" id="bSupC" data-c="${c.id}">Supprimer cette cotisation</button>` : ''}</form>`);
+}
+
+function popWa(cid) {
+  const c = C(cid), l = situation(cid), t = l.reduce((s, x) => s + x.paye, 0);
+  const txt = `*${c.titre}*\n${fcfa(c.montant)} par personne, avant le ${dateFr(c.date_limite)}\nCollecté : ${fcfa(t)} sur ${fcfa(c.montant * l.length)}\n\n` +
+    l.map(x => `${x.paye >= c.montant ? '✅' : x.paye > 0 ? '🟠' : '⭕'} ${x.nom} : ${fcfa(x.paye)}`).join('\n');
+  ouvrir(`<h3>Récap pour WhatsApp</h3><textarea id="waT" style="min-height:220px" readonly>${esc(txt)}</textarea>
+    <div class="actions" style="margin-top:12px"><button class="btn clair" id="bCopier">Copier</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Ouvrir WhatsApp</a></div>
+    <button class="btn clair" style="margin-top:10px;width:100%" data-fermer>Fermer</button>`);
+}
+
+function popConfirm(texte, action) {
+  ouvrir(`<h3>Confirmer</h3><p>${esc(texte)}</p><div class="actions"><button class="btn clair" data-fermer>Annuler</button><button class="btn" style="background:var(--ko);color:#fff" id="bOui">Supprimer</button></div>`);
+  $('#bOui').onclick = () => { fermer(); action(); };
+}
+
+// ---------- événements ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-fermer]'); if (!t) return;
+  if (t.id === 'bAdmin') {
+    if (admin) { admin = false; code = ''; try { localStorage.removeItem('cotiz-code'); } catch (x) {} return rendre(); }
+    return ouvrir(`<h3>Mode admin</h3><form id="fCode"><label for="kC">Code admin</label><input id="kC" type="password" required autocomplete="current-password">
+      <div class="aide" id="kErr"></div><div class="actions" style="margin-top:16px"><button type="button" class="btn clair" data-fermer>Annuler</button><button class="btn">Entrer</button></div></form>`);
+  }
+  if (t.matches('[data-fermer]')) return fermer();
+  if (t.id === 'bNouv') return popCotisation(null);
+  if (t.id === 'bModif') return popCotisation(C(+t.dataset.c));
+  if (t.id === 'bVers') return popVersement(+t.dataset.c, +t.dataset.m || null);
+  if (t.id === 'bWa') return popWa(+t.dataset.c);
+  if (t.dataset.onglet) { onglet = t.dataset.onglet; return rendre(); }
+  if (t.id === 'bCopier') { const ta = $('#waT'); ta.select(); (navigator.clipboard?.writeText(ta.value) || Promise.reject()).then(() => t.textContent = 'Copié ✓', () => { document.execCommand('copy'); t.textContent = 'Copié ✓'; }); return; }
+  if (t.dataset.mt) { const c = C(M(+$('#vM').value).cid);
+    if (t.dataset.mt === 'reste') { const x = situation(c.id).find(x => x.id === +$('#vM').value); $('#vMt').value = Math.max(c.montant - x.paye, 0) || ''; }
+    else $('#vMt').value = t.dataset.mt; return; }
+  if (t.dataset.suppr) { const v = E.versements.find(v => v.id === +t.dataset.suppr);
+    return popConfirm(`Supprimer le versement de ${fcfa(v.montant)} de ${M(v.mid).nom} du ${dateFr(v.date)} ?`, () => { agir(api('DELETE', '/api/versements/' + v.id), 'Versement supprimé.'); }); }
+  if (t.id === 'bSupC') { const c = C(+t.dataset.c);
+    return popConfirm(`Supprimer « ${c.titre} », ses membres et tous ses versements ?`, () => {
+      location.hash = ''; agir(api('DELETE', '/api/cotisations/' + c.id), 'Cotisation supprimée.'); }); }
+});
+$('#voile').addEventListener('click', e => { if (e.target.id === 'voile') fermer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'fCode') {
+    const k = $('#kC').value;
+    try { await fetch('/api/connexion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code: k})}).then(r => { if (!r.ok) throw 0; });
+      code = k; admin = true; try { localStorage.setItem('cotiz-code', k); } catch (x) {} fermer(); rendre();
+    } catch (x) { $('#kErr').textContent = 'Code incorrect.'; $('#kErr').style.color = 'var(--ko)'; }
+  }
+  if (e.target.id === 'fVers') {
+    const mid = +$('#vM').value, mt = Math.round(+$('#vMt').value);
+    if (!(mt > 0)) return;
+    const nom = M(mid).nom; fermer();
+    agir(api('POST', '/api/versements', {mid, montant: mt, date: $('#vD').value, note: $('#vN').value.trim()}), `Versement de ${fcfa(mt)} noté pour ${nom}.`);
+  }
+  if (e.target.id === 'fCot') {
+    const id = +e.target.dataset.c;
+    const data = {titre: $('#cT').value.trim(), montant: Math.round(+$('#cM').value), date_limite: $('#cD').value, membres: $('#cL').value};
+    fermer();
+    try { const r = await api(id ? 'PUT' : 'POST', '/api/cotisations' + (id ? '/' + id : ''), data);
+      flash = id ? 'Cotisation mise à jour.' : 'Cotisation créée.'; await charger(); location.hash = 'c-' + r.id;
+    } catch (x) { alerte(x.message); }
+  }
+});
+
+window.addEventListener('hashchange', () => { onglet = 'membres'; rendre(); window.scrollTo(0, 0); });
+charger();
+// visiteurs : actualisation automatique toutes les 20 secondes
+setInterval(() => { if (!admin && !$('#voile').classList.contains('ouvert')) charger(); }, 20000);
+}
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+COTIZ — suivi des cotisations (version Render)
+==============================================
+
+CONTENU
+- server.js        : le serveur (Node + PostgreSQL)
+- public/index.html: la page de l'application
+- render.yaml      : la configuration Render (crée le site ET la base en une fois)
+- package.json     : les dépendances
+
+METTRE EN LIGNE SUR RENDER
+1. Décompresse le zip, ouvre le dossier "cotiz" dans VS Code, puis dans le terminal :
+     git init
+     git add .
+     git commit -m "Cotiz"
+2. Sur github.com, crée un nouveau dépôt vide nommé "cotiz" (sans README).
+   GitHub affiche alors deux lignes à copier, du genre :
+     git remote add origin https://github.com/TON-NOM/cotiz.git
+     git branch -M main
+     git push -u origin main
+3. Sur dashboard.render.com : bouton "New" -> "Blueprint".
+   Choisis le dépôt "cotiz". Render lit render.yaml et prépare :
+     - le site "cotiz"
+     - la base de données "cotiz-db"
+4. Render demande la valeur de ADMIN_CODE : tape ton code admin secret
+   (celui que tu utiliseras pour noter les versements). Clique sur "Apply".
+5. Attends que le déploiement soit vert (2 à 5 minutes).
+   L'adresse de ton appli est en haut de la page du service : https://cotiz-xxxx.onrender.com
+
+UTILISATION
+- Clique sur "Admin" en haut à droite et tape ton code.
+- "Nouvelle cotisation" : nom, montant par personne, date limite, membres (un par ligne, "Nom;téléphone").
+- "Noter un versement" : membre, montant, date, note. Un membre peut payer en plusieurs fois.
+- Onglet "Fil des versements" : tous les paiements par jour. Le × supprime une erreur.
+- Clique sur un membre pour voir son historique.
+- "Envoyer le récap sur WhatsApp" : copie ou envoie la liste de qui a payé.
+- Les visiteurs (sans code) voient tout, s'actualisent toutes les 20 secondes, et ne peuvent rien modifier.
+
+A SAVOIR (offre gratuite de Render)
+- Le site s'endort après 15 minutes sans visite : la première ouverture peut prendre ~1 minute.
+- La base PostgreSQL gratuite expire 30 jours après sa création (puis 14 jours pour passer
+  en payant avant suppression des données). Pour garder tes données :
+    a) passer la base en offre payante sur Render, OU
+    b) créer une base gratuite chez Neon (neon.tech), copier son adresse de connexion,
+       et la mettre dans la variable DATABASE_URL du service "cotiz" sur Render
+       (Environment -> DATABASE_URL). Les tables se créent toutes seules.
+
+TESTER SUR TON PC (facultatif)
+  npm install
+  set DATABASE_URL=postgres://utilisateur:motdepasse@localhost:5432/cotiz
+  set ADMIN_CODE=moncode
+  node server.js
+  puis ouvre http://localhost:3200
